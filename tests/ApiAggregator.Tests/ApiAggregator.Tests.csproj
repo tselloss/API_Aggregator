@@ -1,17 +1,14 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
     <OutputType>Exe</OutputType>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="FakeItEasy" Version="9.0.1" />
-    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
-    <PackageReference Include="xunit.v3" Version="4.0.4" />
+    <PackageReference Include="FakeItEasy" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="xunit.v3" />
   </ItemGroup>
 
   <ItemGroup>
@@ -22,6 +19,9 @@
     <ProjectReference Include="..\..\src\ApiAggregator.Core\ApiAggregator.Core.csproj" />
     <ProjectReference Include="..\..\src\ApiAggregator.Infrastructure\ApiAggregator.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\ApiAggregator.Api\ApiAggregator.Api.csproj" />
+    <ProjectReference Include="..\..\src\ApiAggregator.Sources.OpenMeteo\ApiAggregator.Sources.OpenMeteo.csproj" />
+    <ProjectReference Include="..\..\src\ApiAggregator.Sources.HackerNews\ApiAggregator.Sources.HackerNews.csproj" />
+    <ProjectReference Include="..\..\src\ApiAggregator.Sources.GitHub\ApiAggregator.Sources.GitHub.csproj" />
   </ItemGroup>
 
 </Project>
