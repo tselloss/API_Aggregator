@@ -1,0 +1,19 @@
+@host = http://localhost:5188
+
+### Everything, newest first
+GET {{host}}/api/aggregate
+
+### Search news and repositories, most relevant first
+GET {{host}}/api/aggregate?q=dotnet&sources=newsapi,github&sortBy=relevance
+
+### Weather for another city, in date order
+GET {{host}}/api/aggregate?sources=openmeteo&city=Thessaloniki&order=asc
+
+### Only one category within a date range, second page
+GET {{host}}/api/aggregate?q=ai&category=news&from=2026-12-01&to=2026-12-31&page=2&pageSize=5
+
+### Unknown source (400)
+GET {{host}}/api/aggregate?sources=twitter
+
+### Request statistics per API
+GET {{host}}/api/statistics
