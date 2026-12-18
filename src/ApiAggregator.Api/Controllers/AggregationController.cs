@@ -1,10 +1,12 @@
 using ApiAggregator.Api.Contracts;
 using ApiAggregator.Core.Abstractions;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ApiAggregator.Api.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/aggregate")]
 public sealed class AggregationController(IAggregationService aggregation) : ControllerBase
 {
@@ -13,6 +15,7 @@ public sealed class AggregationController(IAggregationService aggregation) : Con
     /// A source that fails is listed in "sources" with its status instead of failing the request.
     /// </summary>
     [HttpGet]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<AggregateResponse>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     public async Task<ActionResult<AggregateResponse>> Get(

@@ -2,12 +2,14 @@ using ApiAggregator.Api.Contracts;
 using ApiAggregator.Core.Abstractions;
 using ApiAggregator.Core.Models;
 using ApiAggregator.Infrastructure.Statistics;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 
 namespace ApiAggregator.Api.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/statistics")]
 public sealed class StatisticsController(
     IAggregationService aggregation,
@@ -19,6 +21,7 @@ public sealed class StatisticsController(
     /// fast, average and slow buckets. Cache hits are not counted.
     /// </summary>
     [HttpGet]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<StatisticsResponse>(StatusCodes.Status200OK, "application/json")]
     public ActionResult<StatisticsResponse> Get()
     {

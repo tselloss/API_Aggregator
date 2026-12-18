@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using ApiAggregator.Api.Auth;
 using ApiAggregator.Api.Errors;
 using ApiAggregator.Core.DependencyInjection;
 using ApiAggregator.Infrastructure.DependencyInjection;
@@ -18,6 +19,7 @@ builder.Services
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddJwtAuthentication();
 
 builder.Services.AddAggregation();
 builder.Services.AddAggregatorInfrastructure();
@@ -37,6 +39,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 
