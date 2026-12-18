@@ -9,7 +9,6 @@ namespace ApiAggregator.Api.Controllers;
 
 [ApiController]
 [Route("api/statistics")]
-[Produces("application/json")]
 public sealed class StatisticsController(
     IAggregationService aggregation,
     IRequestStatisticsReader statistics,
@@ -20,7 +19,7 @@ public sealed class StatisticsController(
     /// fast, average and slow buckets. Cache hits are not counted.
     /// </summary>
     [HttpGet]
-    [ProducesResponseType<StatisticsResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<StatisticsResponse>(StatusCodes.Status200OK, "application/json")]
     public ActionResult<StatisticsResponse> Get()
     {
         var recorded = statistics.GetAll().ToDictionary(s => s.Source, StringComparer.OrdinalIgnoreCase);

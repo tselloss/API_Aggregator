@@ -2,11 +2,15 @@
 
   <PropertyGroup>
     <UserSecretsId>75fa6297-ca44-45fe-8c93-74ff63cf30a4</UserSecretsId>
+    <!-- feeds the summaries into the OpenAPI document -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
     <PackageReference Include="Microsoft.OpenApi" />
+    <PackageReference Include="Scalar.AspNetCore" />
   </ItemGroup>
 
   <ItemGroup>

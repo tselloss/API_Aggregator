@@ -6,6 +6,7 @@ using ApiAggregator.Infrastructure.DependencyInjection;
 using ApiAggregator.Sources.GitHub;
 using ApiAggregator.Sources.NewsApi;
 using ApiAggregator.Sources.OpenMeteo;
+using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -32,6 +33,7 @@ app.UseExceptionHandler();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+    app.MapScalarApiReference();
 }
 
 app.UseHttpsRedirection();

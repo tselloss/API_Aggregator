@@ -6,7 +6,6 @@ namespace ApiAggregator.Api.Controllers;
 
 [ApiController]
 [Route("api/aggregate")]
-[Produces("application/json")]
 public sealed class AggregationController(IAggregationService aggregation) : ControllerBase
 {
     /// <summary>
@@ -14,8 +13,8 @@ public sealed class AggregationController(IAggregationService aggregation) : Con
     /// A source that fails is listed in "sources" with its status instead of failing the request.
     /// </summary>
     [HttpGet]
-    [ProducesResponseType<AggregateResponse>(StatusCodes.Status200OK)]
-    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<AggregateResponse>(StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     public async Task<ActionResult<AggregateResponse>> Get(
         [FromQuery] AggregateRequest request, CancellationToken cancellationToken)
     {
