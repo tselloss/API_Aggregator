@@ -20,8 +20,8 @@
     <ProjectReference Include="..\..\src\ApiAggregator.Infrastructure\ApiAggregator.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\ApiAggregator.Api\ApiAggregator.Api.csproj" />
     <ProjectReference Include="..\..\src\ApiAggregator.Sources.OpenMeteo\ApiAggregator.Sources.OpenMeteo.csproj" />
-    <ProjectReference Include="..\..\src\ApiAggregator.Sources.HackerNews\ApiAggregator.Sources.HackerNews.csproj" />
     <ProjectReference Include="..\..\src\ApiAggregator.Sources.GitHub\ApiAggregator.Sources.GitHub.csproj" />
+    <ProjectReference Include="..\..\src\ApiAggregator.Sources.NewsApi\ApiAggregator.Sources.NewsApi.csproj" />
   </ItemGroup>
 
 </Project>

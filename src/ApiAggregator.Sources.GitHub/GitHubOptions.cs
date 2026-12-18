@@ -9,7 +9,7 @@ internal sealed class GitHubOptions
     [Required]
     public Uri BaseAddress { get; set; } = new("https://api.github.com/");
 
-    // optional, raises the rate limit from 60 to 5000 requests/hour (keep it in user-secrets)
+    // optional, search allows 10 requests/min without a token and 30 with one (keep it in user-secrets)
     public string? Token { get; set; }
 
     // used when the request has no keyword

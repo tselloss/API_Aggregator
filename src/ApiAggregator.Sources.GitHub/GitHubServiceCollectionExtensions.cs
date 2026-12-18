@@ -16,7 +16,7 @@ public static class GitHubServiceCollectionExtensions
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
-        return services.AddDataSourceClient<GitHubDataSource>((provider, client) =>
+        return services.AddDataSourceClient<GitHubDataSource>(GitHubDataSource.SourceName, (provider, client) =>
         {
             var options = provider.GetRequiredService<IOptions<GitHubOptions>>().Value;
 

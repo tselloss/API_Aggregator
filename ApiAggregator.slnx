@@ -4,7 +4,7 @@
     <Project Path="src/ApiAggregator.Core/ApiAggregator.Core.csproj" />
     <Project Path="src/ApiAggregator.Infrastructure/ApiAggregator.Infrastructure.csproj" />
     <Project Path="src/ApiAggregator.Sources.GitHub/ApiAggregator.Sources.GitHub.csproj" />
-    <Project Path="src/ApiAggregator.Sources.HackerNews/ApiAggregator.Sources.HackerNews.csproj" />
+    <Project Path="src/ApiAggregator.Sources.NewsApi/ApiAggregator.Sources.NewsApi.csproj" />
     <Project Path="src/ApiAggregator.Sources.OpenMeteo/ApiAggregator.Sources.OpenMeteo.csproj" />
   </Folder>
   <Folder Name="/tests/">
