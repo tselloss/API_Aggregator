@@ -1,6 +1,7 @@
 using ApiAggregator.Core.Abstractions;
 using ApiAggregator.Infrastructure.Caching;
 using ApiAggregator.Infrastructure.Http;
+using ApiAggregator.Infrastructure.Monitoring;
 using ApiAggregator.Infrastructure.Resilience;
 using ApiAggregator.Infrastructure.Statistics;
 using Microsoft.Extensions.DependencyInjection;
@@ -38,6 +39,16 @@ public static class InfrastructureServiceCollectionExtensions
         services.TryAddSingleton<IRequestStatisticsReader>(p => p.GetRequiredService<InMemoryRequestStatisticsStore>());
 
         services.AddHybridCache();
+
+        services.AddOptions<AnomalyDetectionOptions>()
+            .BindConfiguration(AnomalyDetectionOptions.SectionName)
+            .ValidateDataAnnotations()
+            .Validate<IOptions<StatisticsOptions>>(
+                (detection, statistics) => detection.Window <= statistics.Value.SampleRetention,
+                "AnomalyDetection:Window can't be longer than Statistics:SampleRetention; older samples are already gone.")
+            .ValidateOnStart();
+
+        services.AddHostedService<PerformanceAnomalyDetector>();
 
         return services;
     }
