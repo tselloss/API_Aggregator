@@ -1,19 +1,36 @@
 @host = http://localhost:5188
+@token = {{login.response.body.$.accessToken}}
+
+### Get a token first (demo user from appsettings.Development.json)
+# @name login
+POST {{host}}/api/auth/token
+Content-Type: application/json
+
+{ "username": "demo", "password": "demo-password" }
 
 ### Everything, newest first
 GET {{host}}/api/aggregate
+Authorization: Bearer {{token}}
 
 ### Search news and repositories, most relevant first
 GET {{host}}/api/aggregate?q=dotnet&sources=newsapi,github&sortBy=relevance
+Authorization: Bearer {{token}}
 
 ### Weather for another city, in date order
 GET {{host}}/api/aggregate?sources=openmeteo&city=Thessaloniki&order=asc
+Authorization: Bearer {{token}}
 
 ### Only one category within a date range, second page
 GET {{host}}/api/aggregate?q=ai&category=news&from=2026-12-01&to=2026-12-31&page=2&pageSize=5
+Authorization: Bearer {{token}}
 
 ### Unknown source (400)
 GET {{host}}/api/aggregate?sources=twitter
+Authorization: Bearer {{token}}
 
 ### Request statistics per API
+GET {{host}}/api/statistics
+Authorization: Bearer {{token}}
+
+### No token (401)
 GET {{host}}/api/statistics
