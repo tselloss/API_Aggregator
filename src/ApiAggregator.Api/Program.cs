@@ -1,23 +1,41 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using ApiAggregator.Api.Errors;
+using ApiAggregator.Core.DependencyInjection;
+using ApiAggregator.Infrastructure.DependencyInjection;
+using ApiAggregator.Sources.GitHub;
+using ApiAggregator.Sources.NewsApi;
+using ApiAggregator.Sources.OpenMeteo;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+builder.Services
+    .AddControllers()
+    .AddJsonOptions(options =>
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)));
 
-builder.Services.AddControllers();
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+
+builder.Services.AddAggregation();
+builder.Services.AddAggregatorInfrastructure();
+
+builder.Services.AddOpenMeteoSource().AsAggregatedSource();
+builder.Services.AddNewsApiSource().AsAggregatedSource();
+builder.Services.AddGitHubSource().AsAggregatedSource();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
+app.UseExceptionHandler();
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
 }
 
 app.UseHttpsRedirection();
-
 app.UseAuthorization();
-
 app.MapControllers();
 
 app.Run();
