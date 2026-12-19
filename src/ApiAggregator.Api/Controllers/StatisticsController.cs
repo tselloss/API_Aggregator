@@ -17,9 +17,14 @@ public sealed class StatisticsController(
     IOptions<StatisticsOptions> options) : ControllerBase
 {
     /// <summary>
-    /// Request count and average response time per external API, split into
-    /// fast, average and slow buckets. Cache hits are not counted.
+    /// Request count and average response time per external API.
     /// </summary>
+    /// <remarks>
+    /// Split into fast, average and slow buckets. Every call to an external API counts, retries
+    /// included; answers served from the cache don't. APIs that weren't called yet show zeros.
+    /// </remarks>
+    /// <response code="200">Statistics for every registered API.</response>
+    /// <response code="401">Missing, invalid or expired token.</response>
     [HttpGet]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<StatisticsResponse>(StatusCodes.Status200OK, "application/json")]

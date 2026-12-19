@@ -6,7 +6,7 @@ namespace ApiAggregator.Api.Auth;
 
 /// <summary>
 /// Adds the bearer scheme to the OpenAPI document and marks the operations that need it,
-/// so Scalar shows where to paste the token.
+/// so Swagger UI shows an Authorize button for the token.
 /// </summary>
 internal sealed class BearerSecurityTransformer : IOpenApiDocumentTransformer, IOpenApiOperationTransformer
 {

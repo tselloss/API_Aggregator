@@ -14,9 +14,16 @@ namespace ApiAggregator.Api.Controllers;
 public sealed class AuthController(JwtTokenIssuer tokens, IOptions<JwtOptions> options) : ControllerBase
 {
     /// <summary>
-    /// Demo only: swaps the demo username and password from configuration for a bearer token.
-    /// A real deployment would get its tokens from an identity provider instead.
+    /// Log in with the demo user and get a bearer token.
     /// </summary>
+    /// <remarks>
+    /// Demo only: the user comes from configuration (`demo` / `demo-password` in Development).
+    /// A real setup would get its tokens from an identity provider. Paste the token under
+    /// **Authorize**, or send it in an `Authorization: Bearer` header.
+    /// </remarks>
+    /// <response code="200">The token and when it expires.</response>
+    /// <response code="400">Missing user name or password.</response>
+    /// <response code="401">Wrong user name or password.</response>
     [HttpPost("token")]
     [ProducesResponseType<TokenResponse>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]

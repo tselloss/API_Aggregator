@@ -118,6 +118,49 @@ public class ApiEndpointsTests
         Assert.Equal("external-apis", Assert.Single(body.GetProperty("checks").EnumerateArray()).GetProperty("name").GetString());
     }
 
+    // Swagger UI builds its lists from these and checks input against them;
+    // integer enums made it reject "relevance"
+    [Fact]
+    public async Task OpenApi_document_lists_the_allowed_values()
+    {
+        using var factory = CreateFactory(FakeSource("news"), FakeSource("github"));
+        using var client = factory.CreateClient();
+
+        var document = await client.GetFromJsonAsync<JsonElement>(new Uri("/openapi/v1.json", UriKind.Relative), Ct);
+
+        var schemas = document.GetProperty("components").GetProperty("schemas");
+        Assert.Equal(["date", "relevance"], Values(schemas.GetProperty("SortField")));
+        Assert.Equal(["desc", "asc"], Values(schemas.GetProperty("SortOrder")));
+
+        var parameters = document.GetProperty("paths").GetProperty("/api/aggregate").GetProperty("get")
+            .GetProperty("parameters").EnumerateArray()
+            .ToDictionary(p => p.GetProperty("name").GetString()!, p => p.GetProperty("schema"));
+        Assert.Equal(["github", "news"], Values(parameters["sources"].GetProperty("items")));
+        Assert.Equal(["github-items", "news-items"], Values(parameters["category"]));
+
+        static IEnumerable<string?> Values(JsonElement schema) =>
+            schema.GetProperty("enum").EnumerateArray().Select(v => v.GetString());
+    }
+
+    [Theory]
+    [InlineData("sources=news,github")]
+    [InlineData("sources=news&sources=github")] // how Swagger UI sends a multi-select
+    public async Task Aggregate_accepts_sources_as_a_list_or_repeated(string query)
+    {
+        var news = FakeSource("news");
+        var github = FakeSource("github");
+        var weather = FakeSource("weather");
+        using var factory = CreateFactory(news, github, weather);
+        using var client = await CreateAuthorizedClientAsync(factory);
+
+        var response = await client.GetAsync(new Uri($"/api/aggregate?{query}", UriKind.Relative), Ct);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        A.CallTo(() => news.FetchAsync(A<FetchCriteria>._, A<CancellationToken>._)).MustHaveHappenedOnceExactly();
+        A.CallTo(() => github.FetchAsync(A<FetchCriteria>._, A<CancellationToken>._)).MustHaveHappenedOnceExactly();
+        A.CallTo(() => weather.FetchAsync(A<FetchCriteria>._, A<CancellationToken>._)).MustNotHaveHappened();
+    }
+
     // the factory runs in Development, so the demo user comes from appsettings.Development.json
     private static async Task<HttpClient> CreateAuthorizedClientAsync(WebApplicationFactory<Program> factory)
     {

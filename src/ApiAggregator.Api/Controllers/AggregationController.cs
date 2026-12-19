@@ -11,9 +11,16 @@ namespace ApiAggregator.Api.Controllers;
 public sealed class AggregationController(IAggregationService aggregation) : ControllerBase
 {
     /// <summary>
-    /// Fetches every selected source in parallel and returns one filtered, sorted page.
-    /// A source that fails is listed in "sources" with its status instead of failing the request.
+    /// Data from all selected APIs, filtered, sorted and paged.
     /// </summary>
+    /// <remarks>
+    /// The selected APIs are called in parallel. Answers are cached for 5 minutes, so repeating a
+    /// request is fast. An API that fails doesn't fail the request: it is listed in `sources` as
+    /// `failed`, or as `stale` when its last good data is returned instead.
+    /// </remarks>
+    /// <response code="200">One page of items, plus the status of each API.</response>
+    /// <response code="400">Invalid parameters, e.g. an unknown source or `from` after `to`.</response>
+    /// <response code="401">Missing, invalid or expired token.</response>
     [HttpGet]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<AggregateResponse>(StatusCodes.Status200OK, "application/json")]
