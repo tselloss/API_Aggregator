@@ -27,7 +27,7 @@ You need the .NET 10 SDK (10.0.300 or later).
 dotnet run --project src/ApiAggregator.Api
 ```
 
-The API listens on `http://localhost:5188`. In Development, an interactive reference (Scalar) is at **http://localhost:5188/scalar/v1** and the OpenAPI document is at `/openapi/v1.json`.
+The API listens on `http://localhost:5188`. In Development, Swagger UI is at **http://localhost:5188/swagger** (`dotnet run` opens it) and the OpenAPI document is at `/openapi/v1.json`. The login body is already filled in with the demo user: run `POST /api/auth/token`, click **Authorize** and paste the token.
 
 ### API keys (optional)
 
@@ -59,8 +59,11 @@ curl -H "Authorization: Bearer $TOKEN" "http://localhost:5188/api/statistics"
 ```bash
 docker build -t api-aggregator .
 
-# quick try with the Development settings: demo user, Scalar at http://localhost:8080/scalar/v1
+# quick try with the Development settings: demo user, Swagger UI at http://localhost:8080/swagger
 docker run --rm -p 8080:8080 -e ASPNETCORE_ENVIRONMENT=Development api-aggregator
+
+# with a NewsAPI key kept in a local .env file (git-ignored), one line: Sources__NewsApi__ApiKey=<your key>
+docker run --rm -p 8080:8080 -e ASPNETCORE_ENVIRONMENT=Development --env-file .env api-aggregator
 
 # production-like: the JWT settings and API keys come from the environment
 docker run --rm -p 8080:8080 \
@@ -70,7 +73,7 @@ docker run --rm -p 8080:8080 \
   api-aggregator
 ```
 
-The container listens on port 8080 and runs as a non-root user. User-secrets don't exist inside it, so API keys are passed as environment variables.
+The container listens on port 8080 and runs as a non-root user. Its `HEALTHCHECK` polls `/health`, so `docker ps` shows whether the app is answering. User-secrets don't exist inside it, so API keys are passed as environment variables.
 
 ## Endpoints
 
@@ -79,6 +82,7 @@ The container listens on port 8080 and runs as a non-root user. User-secrets don
 | `POST` | `/api/auth/token` | none | Exchange the demo credentials for a JWT (demo only) |
 | `GET` | `/api/aggregate` | Bearer | Aggregated, filtered, sorted, paged data |
 | `GET` | `/api/statistics` | Bearer | Request count and average response time per API, in buckets |
+| `GET` | `/health` | none | Health check for Docker or a load balancer |
 
 Errors use [problem details](https://www.rfc-editor.org/rfc/rfc9457) (`application/problem+json`). A missing or invalid token returns `401` with no body.
 
@@ -104,7 +108,7 @@ Wrong credentials return `401`, a missing field returns `400`. This endpoint sta
 |---|---|---|
 | `q` | none | Keyword, sent to the sources that support search (news, GitHub). Weather ignores it. Max 100 characters. |
 | `city` | `Athens` | City for the weather forecast. The other sources ignore it. |
-| `sources` | all | Comma-separated source names, e.g. `github,newsapi`. Unknown names return `400`. |
+| `sources` | all | Source names, comma separated (`github,newsapi`) or repeated (`sources=github&sources=newsapi`). Unknown names return `400`. |
 | `category` | all | Keep only one category: `weather`, `news` or `repositories`. |
 | `from`, `to` | none | Keep only items with a timestamp in this range (ISO 8601). `from` must not be after `to`. |
 | `sortBy` | `date` | `date` or `relevance`. |
@@ -193,6 +197,28 @@ Lists every registered API, including ones that haven't been called yet. Each HT
 }
 ```
 
+### `GET /health`
+
+No token needed. It says `degraded` when more than half of an API's calls in the last 5 minutes failed, and `healthy` otherwise. Both return `200`.
+
+It works from the statistics above rather than calling the APIs, so a load balancer polling it every few seconds doesn't eat into GitHub's 10 searches a minute. It never says `unhealthy`: with one API down the service still answers, and restarting it wouldn't fix someone else's API.
+
+```json
+{
+  "status": "degraded",
+  "checks": [
+    {
+      "name": "external-apis",
+      "status": "degraded",
+      "description": "Most calls failed in the last 00:05:00: github.",
+      "data": {
+        "github": { "status": "failing", "requests": 3, "failedRequests": 3 }
+      }
+    }
+  ]
+}
+```
+
 ## Configuration
 
 Settings are in [`appsettings.json`](src/ApiAggregator.Api/appsettings.json). Each can be overridden with user-secrets or environment variables (`Section__Key`, e.g. `Caching__FreshFor=00:01:00`). Every section is validated at startup, so a bad value stops the app with a clear message instead of failing later.
@@ -216,13 +242,15 @@ Settings are in [`appsettings.json`](src/ApiAggregator.Api/appsettings.json). Ea
 | | `Window` | `00:05:00` | The recent period compared with the overall average. At most `SampleRetention`. |
 | | `ThresholdPercent` | `50` | Warn when the recent average is more than this much higher than the overall average. |
 | | `MinimumSamples` | `5` | Calls needed in the window before a warning. |
+| `HealthChecks` | `Window` | `00:05:00` | The recent period `/health` looks at. At most `SampleRetention`. |
+| | `FailureThresholdPercent` | `50` | An API counts as failing when more than this share of its calls in the window failed. |
 | `Sources:OpenMeteo` | `DefaultCity`, `ForecastDays` | `Athens`, `7` | |
 | `Sources:NewsApi` | `ApiKey` | none | Keep in user-secrets. |
 | | `Country`, `Language`, `MaxResults` | `us`, `en`, `20` | Headlines country when there's no keyword; search language; items per call. |
 | `Sources:GitHub` | `Token` | none | Optional. Keep in user-secrets. |
 | | `DefaultQuery`, `MaxResults` | `language:csharp`, `20` | Search used when there's no keyword; items per call. |
 
-Outside Development, the JWT settings could come from environment variables. `--no-launch-profile` is needed because the launch profile sets Development; the app then listens on `http://localhost:5000`, and Scalar is off.
+Outside Development, the JWT settings could come from environment variables. `--no-launch-profile` is needed because the launch profile sets Development; the app then listens on `http://localhost:5000`, and Swagger UI is off.
 
 ```bash
 ASPNETCORE_ENVIRONMENT=Production \
@@ -235,7 +263,7 @@ Jwt__SigningKey="<at least 32 random characters>" Jwt__DemoUsername=demo Jwt__De
 ```
 src/
   ApiAggregator.Core               models, abstractions, aggregation, filtering/sorting/paging (no HTTP)
-  ApiAggregator.Infrastructure     resilience, caching + fallback, statistics, anomaly detector
+  ApiAggregator.Infrastructure     resilience, caching + fallback, statistics, anomaly detector, health check
   ApiAggregator.Sources.OpenMeteo  one project per external API: typed HttpClient, DTOs, mapping
   ApiAggregator.Sources.NewsApi
   ApiAggregator.Sources.GitHub
@@ -265,6 +293,7 @@ flowchart LR
     Pipe -.records.-> Store
     Stats[StatisticsController] -.reads.-> Store
     Detector[PerformanceAnomalyDetector<br/>background service] -.reads.-> Store
+    Health["/health<br/>ExternalApisHealthCheck"] -.reads.-> Store
 ```
 
 1. The controller validates the query and calls `AggregationService`.
@@ -344,8 +373,11 @@ Take the [Spotify Web API](https://developer.spotify.com/documentation/web-api) 
    internal sealed class SpotifyDataSource(HttpClient httpClient, IOptions<SpotifyOptions> options) : IDataSource
    {
        public const string SourceName = "spotify";
+       public const string CategoryName = "music";
 
        public string Name => SourceName;
+
+       public string Category => CategoryName;
 
        public async Task<SourceData> FetchAsync(FetchCriteria criteria, CancellationToken cancellationToken)
        {
@@ -357,7 +389,7 @@ Take the [Spotify Web API](https://developer.spotify.com/documentation/web-api) 
            return new SourceData(tracks.Select((track, index) => new AggregatedItem
            {
                Source = SourceName,
-               Category = "music",
+               Category = CategoryName,
                Title = $"{track.Name} by {string.Join(", ", track.Artists.Select(artist => artist.Name))}",
                Url = track.ExternalUrls.Spotify,
                Timestamp = ReleaseDate(track.Album), // Spotify gives "2024", "2024-05" or "2024-05-17"
@@ -401,7 +433,7 @@ dotnet test -- --filter-class "*CachedDataSourceTests"   # one class
 dotnet test -- --filter-method "*stale*"              # by name
 ```
 
-The tests use xUnit v3 on Microsoft.Testing.Platform, FakeItEasy, `FakeTimeProvider` and `FakeLogger`. None of them calls a real API.
+The tests use xUnit v3 on Microsoft.Testing.Platform, FakeItEasy, `FakeTimeProvider` and `FakeLogger`. None of them calls a real API. Each one is laid out as Arrange / Act / Assert, with a comment above each part.
 
 | Area | What is covered |
 |---|---|
@@ -409,10 +441,10 @@ The tests use xUnit v3 on Microsoft.Testing.Platform, FakeItEasy, `FakeTimeProvi
 | Aggregation | Sources called at the same time, a failing or slow source not breaking the response, timeouts, client cancellation, unknown sources |
 | Query | Category and date filters, both sort fields, paging and total count |
 | Caching | Cache hit, one call for concurrent requests, stale fallback, rethrow when there is nothing to fall back to |
-| Statistics | Buckets, averages, time windows, many threads writing at once, timing of successful and failed calls |
+| Statistics | Buckets, averages, time windows with failures, many threads writing at once, timing of successful and failed calls |
 | Wiring | The real HTTP pipeline: every retry attempt counted, cached answers not counted, the aggregator going through the cache |
-| API | Endpoints through `WebApplicationFactory`: aggregated response, validation `400`, statistics shape, `401` without a valid token |
-| Auth and anomalies | Token signature, claims and expiry; anomaly warning, threshold edge case, too few samples |
+| API | Endpoints through `WebApplicationFactory`: aggregated response, validation `400`, both forms of `sources`, statistics shape, `401` without a valid token, `/health` without a token, the allowed values in the OpenAPI document |
+| Auth, anomalies, health | Token signature, claims and expiry; anomaly warning, threshold edge case, too few samples; health degraded by a failing API, healthy at the threshold |
 
 ## Trade-offs and limitations
 
