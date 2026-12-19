@@ -16,10 +16,13 @@ public class ExternalApisHealthCheckTests
     [Fact]
     public async Task Is_degraded_when_most_recent_calls_to_a_source_failed()
     {
+        // Arrange
         Given(new WindowStatistics("github", 4, 3, 100), new WindowStatistics("newsapi", 4, 0, 100));
 
+        // Act
         var result = await CheckAsync();
 
+        // Assert
         Assert.Equal(HealthStatus.Degraded, result.Status);
         Assert.Contains("github", result.Description, StringComparison.Ordinal);
         Assert.DoesNotContain("newsapi", result.Description, StringComparison.Ordinal);
@@ -31,10 +34,13 @@ public class ExternalApisHealthCheckTests
     [InlineData(0, 0)] // no recent calls
     public async Task Stays_healthy_at_the_threshold_or_without_recent_calls(long requests, long failed)
     {
+        // Arrange
         Given(new WindowStatistics("github", requests, failed, 100));
 
+        // Act
         var result = await CheckAsync();
 
+        // Assert
         Assert.Equal(HealthStatus.Healthy, result.Status);
     }
 

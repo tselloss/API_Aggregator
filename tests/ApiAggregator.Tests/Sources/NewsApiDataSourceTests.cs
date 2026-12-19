@@ -55,11 +55,14 @@ public class NewsApiDataSourceTests
     [Fact]
     public async Task FetchAsync_maps_articles_to_items()
     {
+        // Arrange
         var network = new StubHttpMessageHandler().Respond("newsapi.org", ThreeArticles);
         var source = SourceTestHost.Create(s => s.AddNewsApiSource(), network, WithKey);
 
+        // Act
         var data = await source.FetchAsync(new FetchCriteria("dotnet"), Ct);
 
+        // Assert
         Assert.Equal("newsapi", source.Name);
 
         var first = data.Items[0];
@@ -76,11 +79,14 @@ public class NewsApiDataSourceTests
     [Fact]
     public async Task FetchAsync_skips_removed_articles_and_ranks_the_rest()
     {
+        // Arrange
         var network = new StubHttpMessageHandler().Respond("newsapi.org", ThreeArticles);
         var source = SourceTestHost.Create(s => s.AddNewsApiSource(), network, WithKey);
 
+        // Act
         var data = await source.FetchAsync(new FetchCriteria("dotnet"), Ct);
 
+        // Assert
         Assert.Equal([".NET 10 is out", "Async tips"], data.Items.Select(i => i.Title));
         Assert.Equal([1.0, 0.5], data.Items.Select(i => i.Relevance));
         Assert.Null(data.Items[1].Description);
@@ -89,11 +95,14 @@ public class NewsApiDataSourceTests
     [Fact]
     public async Task FetchAsync_sends_the_key_as_a_header_not_in_the_url()
     {
+        // Arrange
         var network = new StubHttpMessageHandler().Respond("newsapi.org", ThreeArticles);
         var source = SourceTestHost.Create(s => s.AddNewsApiSource(), network, WithKey);
 
+        // Act
         await source.FetchAsync(new FetchCriteria("dotnet"), Ct);
 
+        // Assert
         var request = Assert.Single(network.Requests);
         Assert.Equal("test-key", request.Headers["X-Api-Key"]);
         Assert.Equal("ApiAggregator", request.Headers["User-Agent"]);
@@ -103,12 +112,15 @@ public class NewsApiDataSourceTests
     [Fact]
     public async Task FetchAsync_throws_without_calling_the_api_when_there_is_no_key()
     {
+        // Arrange
         var network = new StubHttpMessageHandler().Respond("newsapi.org", ThreeArticles);
         var source = SourceTestHost.Create(s => s.AddNewsApiSource(), network);
 
+        // Act
         var error = await Assert.ThrowsAsync<InvalidOperationException>(
             () => source.FetchAsync(new FetchCriteria("dotnet"), Ct));
 
+        // Assert
         Assert.Contains("ApiKey", error.Message);
         Assert.Empty(network.Requests);
     }

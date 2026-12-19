@@ -21,10 +21,13 @@ public class JwtTokenIssuerTests
     [Fact]
     public async Task Issues_a_signed_token_for_the_subject_that_expires_after_the_lifetime()
     {
+        // Arrange
         var issuer = new JwtTokenIssuer(Options.Create(Settings), new FakeTimeProvider(Now));
 
+        // Act
         var issued = issuer.Issue("demo");
 
+        // Assert
         Assert.Equal(Now.AddMinutes(30), issued.ExpiresAt);
 
         var result = await new JsonWebTokenHandler().ValidateTokenAsync(issued.AccessToken, new TokenValidationParameters

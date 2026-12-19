@@ -11,6 +11,7 @@ public class ItemQueryProcessorTests
     [Fact]
     public void Apply_keeps_only_the_requested_category_ignoring_case()
     {
+        // Arrange
         AggregatedItem[] items =
         [
             Create("Rain", category: "weather"),
@@ -18,8 +19,10 @@ public class ItemQueryProcessorTests
             Create("Sunny", category: "Weather"),
         ];
 
+        // Act
         var page = _processor.Apply(items, new AggregationQuery { Category = "WEATHER" });
 
+        // Assert
         Assert.Equal(["Rain", "Sunny"], page.Items.Select(i => i.Title).Order());
         Assert.Equal(2, page.TotalCount);
     }
@@ -27,6 +30,7 @@ public class ItemQueryProcessorTests
     [Fact]
     public void Apply_keeps_items_inside_the_date_range_including_both_ends()
     {
+        // Arrange
         AggregatedItem[] items =
         [
             Create("Before", timestamp: BaseTime.AddDays(-2)),
@@ -43,8 +47,10 @@ public class ItemQueryProcessorTests
             SortDirection = SortDirection.Ascending,
         };
 
+        // Act
         var page = _processor.Apply(items, query);
 
+        // Assert
         Assert.Equal(["Start", "Middle", "End"], page.Items.Select(i => i.Title));
     }
 
@@ -53,6 +59,7 @@ public class ItemQueryProcessorTests
     [InlineData(SortDirection.Ascending, new[] { "Oldest", "Middle", "Newest" })]
     public void Apply_sorts_by_date(SortDirection direction, string[] expected)
     {
+        // Arrange
         AggregatedItem[] items =
         [
             Create("Middle", timestamp: BaseTime),
@@ -60,8 +67,10 @@ public class ItemQueryProcessorTests
             Create("Newest", timestamp: BaseTime.AddHours(1)),
         ];
 
+        // Act
         var page = _processor.Apply(items, new AggregationQuery { SortBy = SortField.Date, SortDirection = direction });
 
+        // Assert
         Assert.Equal(expected, page.Items.Select(i => i.Title));
     }
 
@@ -70,6 +79,7 @@ public class ItemQueryProcessorTests
     [InlineData(SortDirection.Ascending, new[] { "Low", "Medium", "High" })]
     public void Apply_sorts_by_relevance(SortDirection direction, string[] expected)
     {
+        // Arrange
         AggregatedItem[] items =
         [
             Create("Medium", relevance: 5),
@@ -77,22 +87,27 @@ public class ItemQueryProcessorTests
             Create("High", relevance: 10),
         ];
 
+        // Act
         var page = _processor.Apply(items, new AggregationQuery { SortBy = SortField.Relevance, SortDirection = direction });
 
+        // Assert
         Assert.Equal(expected, page.Items.Select(i => i.Title));
     }
 
     [Fact]
     public void Apply_returns_the_requested_page_and_the_total_count()
     {
+        // Arrange
         var items = Enumerable.Range(1, 25)
             .Select(i => Create($"Item {i:00}", timestamp: BaseTime.AddMinutes(i)))
             .ToList();
 
         var query = new AggregationQuery { SortDirection = SortDirection.Ascending, Page = 2, PageSize = 10 };
 
+        // Act
         var page = _processor.Apply(items, query);
 
+        // Assert
         Assert.Equal(25, page.TotalCount);
         Assert.Equal(10, page.Items.Count);
         Assert.Equal("Item 11", page.Items[0].Title);

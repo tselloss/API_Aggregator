@@ -21,10 +21,13 @@ public sealed class AggregatedSourceWiringTests : IDisposable
     [Fact]
     public void The_aggregator_sees_the_source_through_the_cache()
     {
+        // Arrange
         var provider = BuildProvider(_ => Ok());
 
+        // Act
         var source = Assert.Single(provider.GetServices<IDataSource>());
 
+        // Assert
         Assert.Equal("echo", source.Name);
         Assert.Equal("CachedDataSource", source.GetType().Name);
     }
@@ -32,12 +35,15 @@ public sealed class AggregatedSourceWiringTests : IDisposable
     [Fact]
     public async Task A_temporary_failure_is_retried_and_every_attempt_is_counted()
     {
+        // Arrange
         var attempts = 0;
         var provider = BuildProvider(_ => ++attempts == 1 ? Status(HttpStatusCode.ServiceUnavailable) : Ok());
         var source = provider.GetServices<IDataSource>().Single();
 
+        // Act
         var data = await source.FetchAsync(new FetchCriteria("x"), Ct);
 
+        // Assert
         Assert.Equal(DataFreshness.Live, data.Freshness);
         Assert.Equal(2, attempts);
 
@@ -50,12 +56,15 @@ public sealed class AggregatedSourceWiringTests : IDisposable
     [Fact]
     public async Task Cached_responses_do_not_call_the_api_or_count_as_requests()
     {
+        // Arrange
         var attempts = 0;
         var provider = BuildProvider(_ => { attempts++; return Ok(); });
 
+        // Act
         await provider.GetServices<IDataSource>().Single().FetchAsync(new FetchCriteria("x"), Ct);
         var second = await provider.GetServices<IDataSource>().Single().FetchAsync(new FetchCriteria("x"), Ct);
 
+        // Assert
         Assert.Equal(DataFreshness.Cached, second.Freshness);
         Assert.Equal(1, attempts);
         Assert.Equal(1, provider.GetRequiredService<IRequestStatisticsReader>().GetAll().Single().TotalRequests);

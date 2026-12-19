@@ -40,11 +40,14 @@ public class GitHubDataSourceTests
     [Fact]
     public async Task FetchAsync_maps_repositories_to_items()
     {
+        // Arrange
         var network = new StubHttpMessageHandler().Respond("search/repositories", TwoRepositories);
         var source = SourceTestHost.Create(s => s.AddGitHubSource(), network);
 
+        // Act
         var data = await source.FetchAsync(new FetchCriteria("dotnet"), Ct);
 
+        // Assert
         Assert.Equal("github", source.Name);
         Assert.Equal(DataFreshness.Live, data.Freshness);
         Assert.Equal(2, data.Items.Count);
@@ -63,11 +66,14 @@ public class GitHubDataSourceTests
     [Fact]
     public async Task FetchAsync_searches_for_the_keyword()
     {
+        // Arrange
         var network = new StubHttpMessageHandler().Respond("search/repositories", TwoRepositories);
         var source = SourceTestHost.Create(s => s.AddGitHubSource(), network);
 
+        // Act
         await source.FetchAsync(new FetchCriteria("  web api  "), Ct);
 
+        // Assert
         var request = Assert.Single(network.Requests);
         Assert.Equal("https://api.github.com/search/repositories", request.RequestUri.GetLeftPart(UriPartial.Path));
         Assert.Contains("q=web api&", request.Query);
@@ -78,11 +84,14 @@ public class GitHubDataSourceTests
     [Fact]
     public async Task FetchAsync_sends_the_headers_github_requires()
     {
+        // Arrange
         var network = new StubHttpMessageHandler().Respond("search/repositories", TwoRepositories);
         var source = SourceTestHost.Create(s => s.AddGitHubSource(), network);
 
+        // Act
         await source.FetchAsync(new FetchCriteria("dotnet"), Ct);
 
+        // Assert
         var headers = Assert.Single(network.Requests).Headers;
         Assert.Equal("ApiAggregator", headers["User-Agent"]);
         Assert.Equal("application/vnd.github+json", headers["Accept"]);
@@ -93,11 +102,13 @@ public class GitHubDataSourceTests
     [Fact]
     public async Task FetchAsync_throws_when_github_returns_an_error()
     {
+        // Arrange
         // rate limit exceeded
         var network = new StubHttpMessageHandler()
             .Respond("search/repositories", """{ "message": "API rate limit exceeded" }""", HttpStatusCode.Forbidden);
         var source = SourceTestHost.Create(s => s.AddGitHubSource(), network);
 
+        // Act & Assert
         await Assert.ThrowsAsync<HttpRequestException>(() => source.FetchAsync(new FetchCriteria("dotnet"), Ct));
     }
 }

@@ -18,10 +18,13 @@ public class PerformanceAnomalyDetectorTests
     [Fact]
     public void Warns_when_the_last_five_minutes_are_more_than_50_percent_slower_than_overall()
     {
+        // Arrange
         Given(overallMs: 100, recentRequests: 5, recentMs: 151);
 
+        // Act
         CreateDetector().CheckNow();
 
+        // Assert
         var warning = Assert.Single(_logger.Collector.GetSnapshot());
         Assert.Equal(LogLevel.Warning, warning.Level);
         Assert.Contains("github", warning.Message, StringComparison.Ordinal);
@@ -33,10 +36,13 @@ public class PerformanceAnomalyDetectorTests
     [InlineData(4, 500)] // much slower, but too few requests to call it a trend
     public void Stays_quiet_at_the_threshold_or_with_too_few_requests(long recentRequests, double recentMs)
     {
+        // Arrange
         Given(overallMs: 100, recentRequests, recentMs);
 
+        // Act
         CreateDetector().CheckNow();
 
+        // Assert
         Assert.Empty(_logger.Collector.GetSnapshot());
     }
 

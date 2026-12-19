@@ -37,11 +37,14 @@ public class OpenMeteoDataSourceTests
     [Fact]
     public async Task FetchAsync_returns_one_item_per_forecast_day()
     {
+        // Arrange
         var network = new StubHttpMessageHandler().Respond("/search", Athens).Respond("/forecast", ThreeDays);
         var source = SourceTestHost.Create(s => s.AddOpenMeteoSource(), network);
 
+        // Act
         var data = await source.FetchAsync(new FetchCriteria(City: "Athens"), Ct);
 
+        // Assert
         Assert.Equal("openmeteo", source.Name);
         Assert.Equal(3, data.Items.Count);
 
@@ -58,11 +61,14 @@ public class OpenMeteoDataSourceTests
     [Fact]
     public async Task FetchAsync_looks_up_the_city_then_asks_for_its_forecast()
     {
+        // Arrange
         var network = new StubHttpMessageHandler().Respond("/search", Athens).Respond("/forecast", ThreeDays);
         var source = SourceTestHost.Create(s => s.AddOpenMeteoSource(), network);
 
+        // Act
         await source.FetchAsync(new FetchCriteria(City: " Thessaloniki "), Ct);
 
+        // Assert
         Assert.Equal(2, network.Requests.Count);
 
         var geocoding = network.Requests[0];
@@ -78,6 +84,7 @@ public class OpenMeteoDataSourceTests
     [Fact]
     public async Task FetchAsync_writes_coordinates_with_a_dot_on_a_greek_machine()
     {
+        // Arrange
         var original = CultureInfo.CurrentCulture;
         CultureInfo.CurrentCulture = new CultureInfo("el-GR");
         try
@@ -85,8 +92,10 @@ public class OpenMeteoDataSourceTests
             var network = new StubHttpMessageHandler().Respond("/search", Athens).Respond("/forecast", ThreeDays);
             var source = SourceTestHost.Create(s => s.AddOpenMeteoSource(), network);
 
+            // Act
             var data = await source.FetchAsync(new FetchCriteria(City: "Athens"), Ct);
 
+            // Assert
             Assert.Contains("latitude=37.98376&longitude=23.72784", network.Requests[1].Query);
             Assert.Equal("9.1 to 16.4 °C, 10% chance of rain", data.Items[0].Description);
         }
@@ -99,11 +108,14 @@ public class OpenMeteoDataSourceTests
     [Fact]
     public async Task FetchAsync_returns_no_items_for_an_unknown_city_without_asking_for_a_forecast()
     {
+        // Arrange
         var network = new StubHttpMessageHandler().Respond("/search", """{ "generationtime_ms": 0.4 }""");
         var source = SourceTestHost.Create(s => s.AddOpenMeteoSource(), network);
 
+        // Act
         var data = await source.FetchAsync(new FetchCriteria(City: "Atlantis"), Ct);
 
+        // Assert
         Assert.Empty(data.Items);
         Assert.Single(network.Requests);
     }

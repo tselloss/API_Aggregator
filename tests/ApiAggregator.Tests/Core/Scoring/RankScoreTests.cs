@@ -11,6 +11,7 @@ public class RankScoreTests
     [InlineData(0, 1, 1.0)]
     public void From_gives_the_first_item_one_and_lowers_the_score_by_position(int index, int count, double expected)
     {
+        // Act & Assert
         Assert.Equal(expected, RankScore.From(index, count), precision: 10);
     }
 }

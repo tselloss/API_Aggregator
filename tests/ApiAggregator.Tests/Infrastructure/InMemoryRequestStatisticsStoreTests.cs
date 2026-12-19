@@ -17,10 +17,13 @@ public class InMemoryRequestStatisticsStoreTests
     [InlineData(5000, "slow")]
     public void Record_puts_the_request_in_the_right_bucket(double milliseconds, string expectedBucket)
     {
+        // Arrange
         var store = CreateStore();
 
+        // Act
         store.Record("github", TimeSpan.FromMilliseconds(milliseconds), succeeded: true);
 
+        // Assert
         var buckets = Assert.Single(store.GetAll()).Buckets;
         Assert.Equal(1, buckets.Single(b => b.Bucket == expectedBucket).Requests);
         Assert.Equal(1, buckets.Sum(b => b.Requests));
@@ -29,6 +32,7 @@ public class InMemoryRequestStatisticsStoreTests
     [Fact]
     public void GetAll_returns_totals_and_averages_per_source_and_bucket()
     {
+        // Arrange
         var store = CreateStore();
 
         store.Record("github", TimeSpan.FromMilliseconds(50), succeeded: true);
@@ -36,8 +40,10 @@ public class InMemoryRequestStatisticsStoreTests
         store.Record("github", TimeSpan.FromMilliseconds(300), succeeded: false);
         store.Record("newsapi", TimeSpan.FromMilliseconds(150), succeeded: true);
 
+        // Act
         var all = store.GetAll();
 
+        // Assert
         Assert.Equal(["github", "newsapi"], all.Select(s => s.Source));
 
         var github = all[0];
@@ -52,14 +58,17 @@ public class InMemoryRequestStatisticsStoreTests
     [Fact]
     public void Record_from_many_threads_at_once_loses_nothing()
     {
+        // Arrange
         var store = CreateStore();
         string[] sources = ["github", "newsapi", "openmeteo"];
         double[] durations = [50, 150, 250];
         const int calls = 36_000;
 
+        // Act
         Parallel.For(0, calls, i =>
             store.Record(sources[i % 3], TimeSpan.FromMilliseconds(durations[i / 3 % 3]), succeeded: i % 2 == 0));
 
+        // Assert
         var all = store.GetAll();
         Assert.Equal(calls, all.Sum(s => s.TotalRequests));
         Assert.Equal(calls / 2, all.Sum(s => s.FailedRequests));
@@ -75,6 +84,7 @@ public class InMemoryRequestStatisticsStoreTests
     [Fact]
     public void GetSince_only_counts_recent_requests_and_failures()
     {
+        // Arrange
         var store = CreateStore();
 
         store.Record("github", TimeSpan.FromMilliseconds(100), succeeded: false);
@@ -82,8 +92,10 @@ public class InMemoryRequestStatisticsStoreTests
         store.Record("github", TimeSpan.FromMilliseconds(400), succeeded: true);
         store.Record("github", TimeSpan.FromMilliseconds(600), succeeded: false);
 
+        // Act
         var recent = Assert.Single(store.GetSince(_time.GetUtcNow().AddMinutes(-5)));
 
+        // Assert
         Assert.Equal("github", recent.Source);
         Assert.Equal(2, recent.Requests);
         Assert.Equal(1, recent.FailedRequests);
