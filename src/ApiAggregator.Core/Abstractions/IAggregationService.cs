@@ -6,5 +6,7 @@ public interface IAggregationService
 {
     IReadOnlyList<string> SourceNames { get; }
 
+    IReadOnlyList<string> Categories { get; }
+
     Task<AggregationResult> AggregateAsync(AggregationQuery query, CancellationToken cancellationToken);
 }

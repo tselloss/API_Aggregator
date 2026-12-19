@@ -10,5 +10,10 @@ public interface IDataSource
 {
     string Name { get; }
 
+    /// <summary>
+    /// The category of every item this source returns, e.g. "news".
+    /// </summary>
+    string Category { get; }
+
     Task<SourceData> FetchAsync(FetchCriteria criteria, CancellationToken cancellationToken);
 }

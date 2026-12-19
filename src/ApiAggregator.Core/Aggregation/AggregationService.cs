@@ -31,9 +31,15 @@ public sealed partial class AggregationService : IAggregationService
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
 
         SourceNames = _sources.Keys.Order(StringComparer.OrdinalIgnoreCase).ToList();
+        Categories = _sources.Values
+            .Select(source => source.Category)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Order(StringComparer.OrdinalIgnoreCase).ToList();
     }
 
     public IReadOnlyList<string> SourceNames { get; }
+
+    public IReadOnlyList<string> Categories { get; }
 
     public async Task<AggregationResult> AggregateAsync(AggregationQuery query, CancellationToken cancellationToken)
     {

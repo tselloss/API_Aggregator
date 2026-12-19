@@ -1,6 +1,6 @@
 using System.Net.Http.Json;
-using System.Text.Json;
 using ApiAggregator.Core.Abstractions;
+using ApiAggregator.Core.Http;
 using ApiAggregator.Core.Models;
 using ApiAggregator.Core.Scoring;
 using ApiAggregator.Sources.NewsApi.Dtos;
@@ -11,19 +11,16 @@ namespace ApiAggregator.Sources.NewsApi;
 internal sealed class NewsApiDataSource(HttpClient httpClient, IOptions<NewsApiOptions> options) : IDataSource
 {
     public const string SourceName = "newsapi";
-    public const string Category = "news";
+    public const string CategoryName = "news";
 
     // NewsAPI keeps deleted articles in the results with this title
     private const string RemovedTitle = "[Removed]";
 
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
-    {
-        RespectNullableAnnotations = true,
-    };
-
     private readonly NewsApiOptions _options = options.Value;
 
     public string Name => SourceName;
+
+    public string Category => CategoryName;
 
     public async Task<SourceData> FetchAsync(FetchCriteria criteria, CancellationToken cancellationToken)
     {
@@ -36,7 +33,7 @@ internal sealed class NewsApiDataSource(HttpClient httpClient, IOptions<NewsApiO
         }
 
         var response = await httpClient.GetFromJsonAsync<ArticlesResponse>(
-            BuildUri(criteria.Keyword), JsonOptions, cancellationToken);
+            BuildUri(criteria.Keyword), SourceJson.Options, cancellationToken);
 
         var articles = (response?.Articles ?? [])
             .Where(article => article.Title != RemovedTitle)
@@ -61,7 +58,7 @@ internal sealed class NewsApiDataSource(HttpClient httpClient, IOptions<NewsApiO
     private static AggregatedItem ToItem(Article article, double relevance) => new()
     {
         Source = SourceName,
-        Category = Category,
+        Category = CategoryName,
         Title = article.Title,
         Description = article.Description,
         Url = article.Url,

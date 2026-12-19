@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Net.Http.Json;
-using System.Text.Json;
 using ApiAggregator.Core.Abstractions;
+using ApiAggregator.Core.Http;
 using ApiAggregator.Core.Models;
 using ApiAggregator.Core.Scoring;
 using ApiAggregator.Sources.OpenMeteo.Dtos;
@@ -15,19 +15,16 @@ namespace ApiAggregator.Sources.OpenMeteo;
 internal sealed class OpenMeteoDataSource(HttpClient httpClient, IOptions<OpenMeteoOptions> options) : IDataSource
 {
     public const string SourceName = "openmeteo";
-    public const string Category = "weather";
+    public const string CategoryName = "weather";
 
     private const string DailyFields =
         "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max";
 
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
-    {
-        RespectNullableAnnotations = true,
-    };
-
     private readonly OpenMeteoOptions _options = options.Value;
 
     public string Name => SourceName;
+
+    public string Category => CategoryName;
 
     public async Task<SourceData> FetchAsync(FetchCriteria criteria, CancellationToken cancellationToken)
     {
@@ -43,7 +40,7 @@ internal sealed class OpenMeteoDataSource(HttpClient httpClient, IOptions<OpenMe
         }
 
         var forecast = await httpClient.GetFromJsonAsync<ForecastResponse>(
-            BuildForecastUri(place), JsonOptions, cancellationToken);
+            BuildForecastUri(place), SourceJson.Options, cancellationToken);
 
         return new SourceData(forecast is null ? [] : ToItems(place, forecast));
     }
@@ -54,7 +51,7 @@ internal sealed class OpenMeteoDataSource(HttpClient httpClient, IOptions<OpenMe
             _options.GeocodingAddress,
             $"search?name={Uri.EscapeDataString(city)}&count=1&language=en&format=json");
 
-        var response = await httpClient.GetFromJsonAsync<GeocodingResponse>(uri, JsonOptions, cancellationToken);
+        var response = await httpClient.GetFromJsonAsync<GeocodingResponse>(uri, SourceJson.Options, cancellationToken);
         return response?.Results?.FirstOrDefault();
     }
 
@@ -81,7 +78,7 @@ internal sealed class OpenMeteoDataSource(HttpClient httpClient, IOptions<OpenMe
                 return new AggregatedItem
                 {
                     Source = SourceName,
-                    Category = Category,
+                    Category = CategoryName,
                     Title = $"{placeName}: {WeatherCodes.Describe(code)}",
                     Description = Describe(min, max, rain),
                     Timestamp = new DateTimeOffset(day.ToDateTime(TimeOnly.MinValue), offset),

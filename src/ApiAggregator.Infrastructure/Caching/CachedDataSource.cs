@@ -36,6 +36,8 @@ internal sealed partial class CachedDataSource : IDataSource
 
     public string Name => _inner.Name;
 
+    public string Category => _inner.Category;
+
     public async Task<SourceData> FetchAsync(FetchCriteria criteria, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(criteria);

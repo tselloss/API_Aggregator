@@ -87,6 +87,8 @@ public sealed class AggregatedSourceWiringTests : IDisposable
     {
         public string Name => "echo";
 
+        public string Category => "test";
+
         public async Task<SourceData> FetchAsync(FetchCriteria criteria, CancellationToken cancellationToken)
         {
             var titles = await httpClient.GetFromJsonAsync<string[]>("items", cancellationToken) ?? [];

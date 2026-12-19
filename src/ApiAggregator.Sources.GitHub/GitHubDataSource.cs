@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Net.Http.Json;
-using System.Text.Json;
 using ApiAggregator.Core.Abstractions;
+using ApiAggregator.Core.Http;
 using ApiAggregator.Core.Models;
 using ApiAggregator.Core.Scoring;
 using ApiAggregator.Sources.GitHub.Dtos;
@@ -12,23 +12,20 @@ namespace ApiAggregator.Sources.GitHub;
 internal sealed class GitHubDataSource(HttpClient httpClient, IOptions<GitHubOptions> options) : IDataSource
 {
     public const string SourceName = "github";
-    public const string Category = "repositories";
-
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
-    {
-        RespectNullableAnnotations = true,
-    };
+    public const string CategoryName = "repositories";
 
     private readonly GitHubOptions _options = options.Value;
 
     public string Name => SourceName;
+
+    public string Category => CategoryName;
 
     public async Task<SourceData> FetchAsync(FetchCriteria criteria, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(criteria);
 
         var response = await httpClient.GetFromJsonAsync<RepositorySearchResponse>(
-            BuildSearchUri(criteria.Keyword), JsonOptions, cancellationToken);
+            BuildSearchUri(criteria.Keyword), SourceJson.Options, cancellationToken);
 
         var repositories = response?.Items ?? [];
         var items = repositories
@@ -54,7 +51,7 @@ internal sealed class GitHubDataSource(HttpClient httpClient, IOptions<GitHubOpt
     private static AggregatedItem ToItem(Repository repository, double relevance) => new()
     {
         Source = SourceName,
-        Category = Category,
+        Category = CategoryName,
         Title = repository.FullName,
         Description = repository.Description,
         Url = repository.HtmlUrl,
