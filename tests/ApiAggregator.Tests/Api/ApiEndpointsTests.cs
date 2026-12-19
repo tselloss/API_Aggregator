@@ -104,6 +104,20 @@ public class ApiEndpointsTests
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    [Fact]
+    public async Task Health_answers_without_a_token()
+    {
+        using var factory = CreateFactory(FakeSource("news"));
+        using var client = factory.CreateClient();
+
+        var response = await client.GetAsync(new Uri("/health", UriKind.Relative), Ct);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>(Ct);
+        Assert.Equal("healthy", body.GetProperty("status").GetString());
+        Assert.Equal("external-apis", Assert.Single(body.GetProperty("checks").EnumerateArray()).GetProperty("name").GetString());
+    }
+
     // the factory runs in Development, so the demo user comes from appsettings.Development.json
     private static async Task<HttpClient> CreateAuthorizedClientAsync(WebApplicationFactory<Program> factory)
     {
@@ -133,6 +147,7 @@ public class ApiEndpointsTests
     {
         var source = A.Fake<IDataSource>();
         A.CallTo(() => source.Name).Returns(name);
+        A.CallTo(() => source.Category).Returns($"{name}-items");
         A.CallTo(() => source.FetchAsync(A<FetchCriteria>._, A<CancellationToken>._))
             .Returns(new SourceData(items));
         return source;

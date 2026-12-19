@@ -22,8 +22,9 @@ WORKDIR /app
 
 # tini runs as PID 1. Without it, a crash (e.g. a startup validation error) leaves dotnet
 # stuck at 100% CPU instead of exiting, because PID 1 ignores the abort signal.
+# curl is for the HEALTHCHECK below.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends tini \
+    && apt-get install -y --no-install-recommends tini curl \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=build /app .
@@ -31,4 +32,9 @@ COPY --from=build /app .
 # the image's built-in non-root user; the app listens on 8080
 USER $APP_UID
 EXPOSE 8080
+
+# a failing external API only makes /health "degraded", which is still a 200,
+# so the container goes unhealthy only if the app itself stops answering
+HEALTHCHECK --interval=30s --timeout=3s --start-period=15s --retries=3 \
+    CMD curl -fsS -o /dev/null http://localhost:8080/health || exit 1
 ENTRYPOINT ["tini", "--", "dotnet", "ApiAggregator.Api.dll"]

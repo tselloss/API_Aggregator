@@ -73,19 +73,20 @@ public class InMemoryRequestStatisticsStoreTests
     }
 
     [Fact]
-    public void GetSince_only_counts_recent_requests()
+    public void GetSince_only_counts_recent_requests_and_failures()
     {
         var store = CreateStore();
 
-        store.Record("github", TimeSpan.FromMilliseconds(100), succeeded: true);
+        store.Record("github", TimeSpan.FromMilliseconds(100), succeeded: false);
         _time.Advance(TimeSpan.FromMinutes(10));
         store.Record("github", TimeSpan.FromMilliseconds(400), succeeded: true);
-        store.Record("github", TimeSpan.FromMilliseconds(600), succeeded: true);
+        store.Record("github", TimeSpan.FromMilliseconds(600), succeeded: false);
 
         var recent = Assert.Single(store.GetSince(_time.GetUtcNow().AddMinutes(-5)));
 
         Assert.Equal("github", recent.Source);
         Assert.Equal(2, recent.Requests);
+        Assert.Equal(1, recent.FailedRequests);
         Assert.Equal(500, recent.AverageMilliseconds, precision: 6);
     }
 

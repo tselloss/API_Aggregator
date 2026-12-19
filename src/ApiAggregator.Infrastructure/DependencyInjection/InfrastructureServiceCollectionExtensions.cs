@@ -1,5 +1,6 @@
 using ApiAggregator.Core.Abstractions;
 using ApiAggregator.Infrastructure.Caching;
+using ApiAggregator.Infrastructure.Health;
 using ApiAggregator.Infrastructure.Http;
 using ApiAggregator.Infrastructure.Monitoring;
 using ApiAggregator.Infrastructure.Resilience;
@@ -49,6 +50,16 @@ public static class InfrastructureServiceCollectionExtensions
             .ValidateOnStart();
 
         services.AddHostedService<PerformanceAnomalyDetector>();
+
+        services.AddOptions<ExternalApiHealthOptions>()
+            .BindConfiguration(ExternalApiHealthOptions.SectionName)
+            .ValidateDataAnnotations()
+            .Validate<IOptions<StatisticsOptions>>(
+                (health, statistics) => health.Window <= statistics.Value.SampleRetention,
+                "HealthChecks:Window can't be longer than Statistics:SampleRetention; older samples are already gone.")
+            .ValidateOnStart();
+
+        services.AddHealthChecks().AddCheck<ExternalApisHealthCheck>("external-apis");
 
         return services;
     }

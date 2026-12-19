@@ -53,7 +53,7 @@ public sealed class InMemoryRequestStatisticsStore(IOptions<StatisticsOptions> o
         private readonly Lock _lock = new();
         private readonly long[] _requests = new long[BucketNames.Length];
         private readonly double[] _totalMs = new double[BucketNames.Length];
-        private readonly Queue<(DateTimeOffset At, double Ms)> _samples = new();
+        private readonly Queue<(DateTimeOffset At, double Ms, bool Succeeded)> _samples = new();
         private long _failed;
 
         public void Add(int bucket, double ms, bool succeeded, DateTimeOffset now, StatisticsOptions options)
@@ -68,7 +68,7 @@ public sealed class InMemoryRequestStatisticsStore(IOptions<StatisticsOptions> o
                     _failed++;
                 }
 
-                _samples.Enqueue((now, ms));
+                _samples.Enqueue((now, ms, succeeded));
 
                 var cutoff = now - options.SampleRetention;
                 while (_samples.Count > 0
@@ -97,18 +97,24 @@ public sealed class InMemoryRequestStatisticsStore(IOptions<StatisticsOptions> o
             lock (_lock)
             {
                 var count = 0L;
+                var failed = 0L;
                 var totalMs = 0.0;
 
-                foreach (var (at, ms) in _samples)
+                foreach (var (at, ms, succeeded) in _samples)
                 {
                     if (at >= since)
                     {
                         count++;
                         totalMs += ms;
+
+                        if (!succeeded)
+                        {
+                            failed++;
+                        }
                     }
                 }
 
-                return new WindowStatistics(source, count, AverageOf(totalMs, count));
+                return new WindowStatistics(source, count, failed, AverageOf(totalMs, count));
             }
         }
 

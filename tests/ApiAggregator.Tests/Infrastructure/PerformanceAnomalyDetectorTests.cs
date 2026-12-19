@@ -43,7 +43,7 @@ public class PerformanceAnomalyDetectorTests
     private void Given(double overallMs, long recentRequests, double recentMs)
     {
         A.CallTo(() => _statistics.GetAll()).Returns([new SourceStatistics("github", 100, 0, overallMs, [])]);
-        A.CallTo(() => _statistics.GetSince(A<DateTimeOffset>._)).Returns([new WindowStatistics("github", recentRequests, recentMs)]);
+        A.CallTo(() => _statistics.GetSince(A<DateTimeOffset>._)).Returns([new WindowStatistics("github", recentRequests, 0, recentMs)]);
     }
 
     private PerformanceAnomalyDetector CreateDetector() =>
